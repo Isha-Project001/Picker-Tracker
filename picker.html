@@ -1,0 +1,75 @@
+<!-- app/static/picker.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Picker — Picker Tracker</title>
+  <style>
+    body { font-family: Arial, system-ui, -apple-system; margin: 16px; }
+    input, button { font-size: 1.1rem; padding: 8px; margin: 6px 0; width: 100%; max-width: 380px; box-sizing: border-box; }
+    .row { max-width: 380px; }
+    .status { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h2>Picker Terminal</h2>
+  <div class="row">
+    <label>Picker ID (numeric)</label>
+    <input id="picker_id" type="number" placeholder="e.g., 1" />
+  </div>
+
+  <div class="row">
+    <label>Ticket Number (scan or type)</label>
+    <input id="ticket" type="text" placeholder="Scan or type ticket number" autofocus />
+  </div>
+
+  <div class="row">
+    <button id="mark">Mark Picked</button>
+  </div>
+
+  <div class="status" id="status"></div>
+
+<script>
+async function postForm(url, formObj) {
+  const fd = new FormData();
+  for (const k in formObj) fd.append(k, formObj[k]);
+  const res = await fetch(url, { method: 'POST', body: fd });
+  return res;
+}
+
+document.getElementById('mark').addEventListener('click', async () => {
+  const picker_id = document.getElementById('picker_id').value.trim();
+  const ticket = document.getElementById('ticket').value.trim();
+  const statusDiv = document.getElementById('status');
+  if (!picker_id) { statusDiv.innerText = 'Enter picker ID'; return; }
+  if (!ticket) { statusDiv.innerText = 'Enter or scan ticket number'; return; }
+
+  try {
+    // call the API to register the pick (server will create ticket if missing)
+    const res = await postForm('/api/pick/', { picker_id, ticket_number: ticket });
+    if (!res.ok) {
+      const txt = await res.text();
+      statusDiv.innerText = 'Error: ' + txt;
+      return;
+    }
+    const j = await res.json();
+    statusDiv.innerText = `Picked at: ${j.picked_at}`;
+    // clear ticket field for next scan
+    document.getElementById('ticket').value = '';
+    document.getElementById('ticket').focus();
+  } catch (err) {
+    statusDiv.innerText = 'Network error: ' + err;
+  }
+});
+
+// allow Enter key to submit on ticket input
+document.getElementById('ticket').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('mark').click();
+  }
+});
+</script>
+</body>
+</html>

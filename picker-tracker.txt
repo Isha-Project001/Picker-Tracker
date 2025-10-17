@@ -1,0 +1,11 @@
+picker-tracker/
+├─ app/
+│  ├─ main.py
+│  ├─ models.py
+│  ├─ crud.py
+│  ├─ websocket_manager.py
+│  └─ static/
+│     ├─ picker.html
+│     └─ dashboard.html
+├─ picker.db          # created automatically when you first run the app
+└─ requirements.txt

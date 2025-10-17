@@ -1,0 +1,58 @@
+<!-- app/static/dashboard.html -->
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Manager Dashboard — Picker Tracker</title>
+  <style>
+    body { font-family: Arial, system-ui, -apple-system; margin: 16px; }
+    .card { border-radius: 8px; padding: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); max-width: 700px; }
+    .picker-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #eee; }
+    .picker-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <h2>Manager Dashboard</h2>
+
+  <div class="card">
+    <h3>Last hour</h3>
+    <div id="hour_stats">Loading...</div>
+  </div>
+
+  <script>
+    function render(stats) {
+      const el = document.getElementById('hour_stats');
+      if (!stats || stats.length === 0) {
+        el.innerHTML = '<div>No picks in the last hour</div>';
+        return;
+      }
+      el.innerHTML = stats.map(s => `<div class="picker-row"><div>${s.name}</div><div>${s.count}</div></div>`).join('');
+    }
+
+    // initial load via HTTP
+    fetch('/api/stats/hour').then(r => r.json()).then(render).catch(e => {
+      document.getElementById('hour_stats').innerText = 'Failed to load: ' + e;
+    });
+
+    // connect websocket for live updates
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsUrl = `${proto}://${location.host}/ws/dashboard`;
+    const ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => console.log('dashboard websocket open');
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'stats_hour') {
+          render(msg.data);
+        }
+      } catch (err) {
+        console.warn('ws message parse err', err);
+      }
+    };
+    ws.onclose = () => console.log('dashboard websocket closed');
+    ws.onerror = (e) => console.error('ws error', e);
+  </script>
+</body>
+</html>
